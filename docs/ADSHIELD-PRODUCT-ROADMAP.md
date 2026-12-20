@@ -30,3 +30,10 @@ AdShield starts as a Shopify product-copy risk scanner. It should deliver a usef
 - **Experience overview** reports only seven-day aggregates: new store records, completed and failed scans, queued/running scans, and the completion rate among finished scans. It does not show user identities, domains, product descriptions, token data, or individual activities.
 - Keep the route disabled until the company development store and the intended Shopify operator are verified. Configure exact `ADSHIELD_OWNER_SHOP` (myshopify domain) and `ADSHIELD_OWNER_USER_ID` (verified Shopify session-token subject) on the private test deployment, never guess them. Both must match the Shopify-authenticated session. Prove a valid operator can load it and that another staff user and a different store cannot.
 - Public feedback posting, inbox-to-dashboard synchronization, and automatic replies are not enabled.
+
+## 4. Plugin (after the core app is complete)
+
+- Start plugin development only after the agreed core scope is implemented and verified end to end: Shopify install and first scan, report and rescan, private owner dashboard and feedback, and the agreed read-only ad-monitoring flow. Close the release blockers that apply to the core app first.
+- Choose the plugin host and first workflow with the owner before building. Default candidate: connect an existing AdShield account, run an authorized read-only scan, and return a short summary with a link to the full report.
+- Reuse AdShield's authenticated backend and consent controls rather than duplicating scanner logic or data. Require explicit scopes and revocable access; do not expose store data to a host by default or add campaign-changing permissions.
+- Verify the private plugin with the owner before any release. No plugin build, public listing, billing, or launch is authorized by this roadmap entry alone.
