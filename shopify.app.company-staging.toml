@@ -1,0 +1,44 @@
+# Private company development-store configuration only. Not deployed.
+# Learn more: https://shopify.dev/docs/apps/tools/cli/configuration
+client_id = "1b949236f9c8b3ae6037811766f33372"
+application_url = "https://adshield-ai-staging.onrender.com"
+embedded = true
+name = "Ad Shield AI"
+
+
+[access_scopes]
+scopes = "read_products"
+
+[auth]
+redirect_urls = [
+  "https://adshield-ai-staging.onrender.com/auth/callback",
+  "https://adshield-ai-staging.onrender.com/auth/shopify/callback",
+  "https://adshield-ai-staging.onrender.com/api/auth/callback",
+]
+
+[webhooks]
+api_version = "2026-07"
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = false
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled"]
+uri = "/webhooks/app/uninstalled"
+
+[[webhooks.subscriptions]]
+topics = ["app/scopes_update"]
+uri = "/webhooks/app/scopes_update"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request"]
+uri = "/webhooks/customers/data_request"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/redact"]
+uri = "/webhooks/customers/redact"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["shop/redact"]
+uri = "/webhooks/shop/redact"
