@@ -7,13 +7,14 @@ vi.mock("../shopify.server", () => ({
 
 const dbMock = {
   shopInstallation: { upsert: vi.fn(async () => ({})) },
-  auditRun: { findMany: vi.fn(async () => []) },
+  auditRun: { findFirst: vi.fn(async () => null) },
 };
 vi.mock("../db.server", () => ({ default: dbMock }));
 
 const createQueuedAuditRun = vi.fn();
 vi.mock("../lib/product-scan.server", () => ({
   createQueuedAuditRun: (...args: unknown[]) => createQueuedAuditRun(...args),
+  resolveScanLimit: () => 50,
 }));
 
 const enqueueAuditRun = vi.fn();
@@ -35,9 +36,25 @@ describe("app/_index (dashboard) route", () => {
     expect(dbMock.shopInstallation.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ where: { shop: "shop-a.myshopify.com" } }),
     );
-    expect(dbMock.auditRun.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { shop: "shop-a.myshopify.com" } }),
-    );
+    expect(dbMock.auditRun.findFirst).toHaveBeenNthCalledWith(1, {
+      where: { shop: "shop-a.myshopify.com" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(dbMock.auditRun.findFirst).toHaveBeenNthCalledWith(2, {
+      where: { shop: "shop-a.myshopify.com", status: "COMPLETE" },
+      orderBy: { createdAt: "desc" },
+    });
+  });
+
+  it("returns the latest attempt and a separate completed report", async () => {
+    authenticateAdmin.mockResolvedValue({ session: { shop: "shop-a.myshopify.com" } });
+    const latest = { id: "failed-run", status: "FAILED" };
+    const completed = { id: "finished-run", status: "COMPLETE", totalItems: 12, flaggedItems: 2 };
+    dbMock.auditRun.findFirst.mockImplementationOnce(async () => latest as any)
+      .mockImplementationOnce(async () => completed as any);
+    const { loader } = await import("./app._index");
+    const result = await loader({ request: new Request("https://app.example/app") } as any);
+    expect(result).toMatchObject({ latest, completed, scanLimit: 50 });
   });
 
   it("loader propagates an authentication failure without touching the database", async () => {
