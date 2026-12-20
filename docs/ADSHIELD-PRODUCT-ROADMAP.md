@@ -23,3 +23,10 @@ AdShield starts as a Shopify product-copy risk scanner. It should deliver a usef
 - Start with a bounded free pilot and no credit card. Ask a few merchants or agency partners whether they found a fix worth acting on and came back for a second audit.
 - Keep subscription, savings-share, pricing tiers, and agency incentives as hypotheses. Do not bill based on estimated savings or promise free lifetime access.
 - After app review prerequisites and the private pilot are verified, prepare a search-friendly listing and a short demo. Use community outreach only where rules allow and after the owner approves the message. No public listing, outreach, billing, or payout changes are part of this build.
+
+## Internal experience and merchant comments
+
+- **Leave feedback by email** opens a draft to omnipresenttechnologiesllc@gmail.com. It does not silently send mail, publish comments, or collect store/customer details. Comments stay in the support inbox; the experience dashboard does not ingest the inbox.
+- **Experience overview** reports only seven-day aggregates: new store records, completed and failed scans, queued/running scans, and the completion rate among finished scans. It does not show user identities, domains, product descriptions, token data, or individual activities.
+- Keep the route disabled until the company development store and the intended Shopify operator are verified. Configure exact `ADSHIELD_OWNER_SHOP` (myshopify domain) and `ADSHIELD_OWNER_USER_ID` (verified Shopify session-token subject) on the private test deployment, never guess them. Both must match the Shopify-authenticated session. Prove a valid operator can load it and that another staff user and a different store cannot.
+- Public feedback posting, inbox-to-dashboard synchronization, and automatic replies are not enabled.
