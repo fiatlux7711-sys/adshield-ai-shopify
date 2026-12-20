@@ -1,4 +1,5 @@
-import type { LoaderFunctionArgs } from "react-router";
+import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { boundary } from "@shopify/shopify-app-react-router/server";
 import { data, useLoaderData } from "react-router";
 import db from "../db.server";
 import { authenticate } from "../shopify.server";
@@ -24,9 +25,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return data({ newStoreRecords, completed, failed, inProgress }, { headers });
 }
 
-export function headers() {
-  return { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
-}
+export const headers: HeadersFunction = (args) => {
+  const merged = new Headers(boundary.headers(args));
+  merged.set("Cache-Control", "private, no-store");
+  merged.set("X-Robots-Tag", "noindex");
+  return merged;
+};
 
 export default function OwnerExperience() {
   const { newStoreRecords, completed, failed, inProgress } = useLoaderData<typeof loader>();
