@@ -22,3 +22,11 @@ CREATE INDEX "AuditRun_status_idx" ON adshield."AuditRun"("status");
 CREATE INDEX "AuditItem_shop_resourceId_idx" ON adshield."AuditItem"("shop","resourceId");
 CREATE INDEX "AuditItem_auditRunId_severity_idx" ON adshield."AuditItem"("auditRunId","severity");
 ```
+
+## Render build order
+
+The suite includes real SQLite integration tests and mocked AI tests. Run these before generating the PostgreSQL client, with deployment connection and AI settings unset in the test process only. The health-only runtime still uses PostgreSQL and AI remains disabled in staging.
+
+```sh
+npm ci && npm run db:check-pg && npx prisma generate --schema prisma/schema.prisma && env -u DATABASE_URL -u ADSHIELD_AI_ENABLED -u OPENAI_API_KEY npm test && npm run db:generate:pg && npm run build
+```
