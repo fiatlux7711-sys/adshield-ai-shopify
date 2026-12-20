@@ -5,6 +5,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { createQueuedAuditRun, resolveScanLimit } from "../lib/product-scan.server";
 import { enqueueAuditRun } from "../lib/audit-queue.server";
+import { ADSHIELD_FEEDBACK_LINK } from "../lib/contact";
 import { logger } from "../lib/logger.server";
 
 export const meta: MetaFunction = () => [{ title: "Dashboard · AdShield AI" }];
@@ -130,6 +131,10 @@ export default function Dashboard() {
           Findings are suggestions for review, not legal advice or a guarantee of ad approval.
           This scan does not measure ad spend, fraud, or chargebacks.
         </s-paragraph>
+      </s-section>
+      <s-section heading="Help improve AdShield">
+        <s-paragraph>Tell us what worked, what was confusing, or what you wish the scan checked. Please don’t include customer data or credentials.</s-paragraph>
+        <s-link href={ADSHIELD_FEEDBACK_LINK}>Leave feedback by email</s-link>
       </s-section>
     </s-page>
   );
