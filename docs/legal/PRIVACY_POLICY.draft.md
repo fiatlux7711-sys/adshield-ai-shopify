@@ -7,7 +7,7 @@
 > Shopify App Store listing.
 
 **Effective date:** `[DATE]`
-**Provider:** `[LEGAL ENTITY NAME]` ("we", "us")
+**Provider:** `Omnipresent Technologies LLC` ("we", "us")
 **Contact:** `[SUPPORT EMAIL]`
 
 ## 1. Scope

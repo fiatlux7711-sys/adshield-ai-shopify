@@ -1,5 +1,7 @@
 # Shopify App Store listing — draft
 
+**Publisher:** Omnipresent Technologies LLC (proposed for the listing; verify Partner organization before submission).
+
 > **DRAFT. Not submitted, and not submittable yet.** The blockers in
 > "Before this can be submitted" below are real and unmet. Submission is one
 > of the approval gates in the handoff and will not happen without your
