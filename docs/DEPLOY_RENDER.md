@@ -9,7 +9,7 @@
    - `SHOPIFY_API_KEY`
    - `SHOPIFY_API_SECRET`
    - `SHOPIFY_APP_URL` using the final Render HTTPS origin with no trailing path
-   - `ADSHIELD_LEGAL_OWNER`
+   - `ADSHIELD_LEGAL_OWNER`: `Omnipresent Technologies LLC`
    - `ADSHIELD_SUPPORT_EMAIL`
    - `ADSHIELD_MAILING_ADDRESS`
 5. Keep `ADSHIELD_AI_ENABLED=false` for the free beta unless the AI vendor, disclosure, DPA, cost limits, and privacy language have been approved.

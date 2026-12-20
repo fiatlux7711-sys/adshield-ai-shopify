@@ -1,14 +1,9 @@
-import type { LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
-import { requireLegalIdentity } from "../legal.server";
-
-export const loader = async (_args: LoaderFunctionArgs) => ({ identity: requireLegalIdentity() });
+import { ADSHIELD_CONTACT_EMAIL, ADSHIELD_FEEDBACK_LINK } from "../lib/contact";
 
 export default function Support() {
-  const { identity } = useLoaderData<typeof loader>();
   return <main style={{ maxWidth: 760, margin: "40px auto", padding: 20, fontFamily: "system-ui" }}>
     <h1>AdShield AI Support</h1>
-    <p>Email <a href={`mailto:${identity.email}`}>{identity.email}</a>. We aim to respond within one business day.</p>
+    <p>For help, email <a href={`mailto:${ADSHIELD_CONTACT_EMAIL}`}>{ADSHIELD_CONTACT_EMAIL}</a>. To leave a comment about the tool, <a href={ADSHIELD_FEEDBACK_LINK}>email AdShield feedback</a>.</p>
     <h2>Before contacting support</h2>
     <ol><li>Confirm the app is still installed and has product read access.</li><li>Record the store domain, audit time, and error shown.</li><li>Do not email Shopify access tokens, API secrets, customer information, or passwords.</li></ol>
     <h2>Common questions</h2>

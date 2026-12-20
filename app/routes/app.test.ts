@@ -24,7 +24,7 @@ describe("app/ layout route loader (the route that returned 401 in the reported 
 
     const result = await loader({ request: new Request("https://app.example/app") } as any);
 
-    expect(result).toEqual({ apiKey: "2a6c6d5ce2677cb3234760273ba28f53" });
+    expect(result).toEqual({ apiKey: "2a6c6d5ce2677cb3234760273ba28f53", canViewExperience: false });
     const events = out.map((l) => JSON.parse(l));
     expect(events.some((e) => e.event === "app.auth_ok" && e.shop === "shop-a.myshopify.com")).toBe(true);
   });
@@ -35,7 +35,7 @@ describe("app/ layout route loader (the route that returned 401 in the reported 
     const { loader } = await import("./app");
 
     const result = await loader({ request: new Request("https://app.example/app") } as any);
-    expect(result).toEqual({ apiKey: "2a6c6d5ce2677cb3234760273ba28f53" });
+    expect(result).toEqual({ apiKey: "2a6c6d5ce2677cb3234760273ba28f53", canViewExperience: false });
   });
 
   it("passes a redirect Response straight through and logs it as a redirect, not an error", async () => {

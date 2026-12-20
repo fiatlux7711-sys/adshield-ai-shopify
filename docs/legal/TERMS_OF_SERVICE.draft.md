@@ -4,7 +4,7 @@
 > `[BRACKETED]` placeholder must be completed and the whole document reviewed
 > by counsel before publication or use in a Shopify App Store listing.
 
-**Effective date:** `[DATE]` · **Provider:** `[LEGAL ENTITY NAME]` · **Contact:** `[SUPPORT EMAIL]`
+**Effective date:** `[DATE]` · **Provider:** `Omnipresent Technologies LLC` · **Contact:** `[SUPPORT EMAIL]`
 
 ## 1. The service
 

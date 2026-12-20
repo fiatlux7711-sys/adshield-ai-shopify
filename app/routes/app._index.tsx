@@ -3,8 +3,9 @@ import { Form, redirect, useLoaderData, useNavigation } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { createQueuedAuditRun } from "../lib/product-scan.server";
+import { createQueuedAuditRun, resolveScanLimit } from "../lib/product-scan.server";
 import { enqueueAuditRun } from "../lib/audit-queue.server";
+import { ADSHIELD_FEEDBACK_LINK } from "../lib/contact";
 import { logger } from "../lib/logger.server";
 
 export const meta: MetaFunction = () => [{ title: "Dashboard · AdShield AI" }];
@@ -23,12 +24,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw error;
   }
 
-  const recent = await db.auditRun.findMany({
-    where: { shop: session.shop },
-    orderBy: { createdAt: "desc" },
-    take: 5,
-  });
-  return { shop: session.shop, recent, aiEnabled: Boolean(process.env.AI_GATEWAY_API_KEY) };
+  const [latest, completed] = await Promise.all([
+    db.auditRun.findFirst({ where: { shop: session.shop }, orderBy: { createdAt: "desc" } }),
+    db.auditRun.findFirst({
+      where: { shop: session.shop, status: "COMPLETE" },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+  return {
+    latest,
+    completed,
+    scanLimit: resolveScanLimit(),
+    aiEnabled: Boolean(process.env.AI_GATEWAY_API_KEY) && process.env.ADSHIELD_AI_ENABLED !== "false",
+  };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -54,76 +62,80 @@ function toneFor(score: number): "success" | "warning" | "critical" | "info" {
 }
 
 export default function Dashboard() {
-  const { recent, shop, aiEnabled } = useLoaderData<typeof loader>();
+  const { latest, completed, scanLimit, aiEnabled } = useLoaderData<typeof loader>();
   const nav = useNavigation();
-  const scanning = nav.state === "submitting" || nav.state === "loading";
-  const latest = recent[0];
+  const starting = nav.state !== "idle" && nav.formData?.get("intent") === "scan";
+  const inProgress = latest?.status === "QUEUED" || latest?.status === "RUNNING";
+  const failed = latest?.status === "FAILED";
+  const scoreEligible = completed && completed.totalItems > 0;
 
   return (
     <s-page heading="AdShield AI">
-      <s-section>
-        <s-stack direction="inline" gap="base">
-          <img src="/adshield-ai-logo.jpg" alt="AdShield AI" width="72" height="72" style={{ borderRadius: 16 }} />
-          <s-stack direction="block" gap="small">
-            <s-heading>Marketing compliance risk screening for {shop}</s-heading>
+      <s-section heading="See what to fix before you advertise">
+        <s-stack direction="block" gap="base">
+          <s-badge tone="info">Read-only scan</s-badge>
+          <s-paragraph>
+            Scan up to {scanLimit} Shopify products for marketing claims that may need evidence or clearer wording.
+            No credit card or ad account is needed to start. AdShield won’t edit your products or change your ads.
+          </s-paragraph>
+          {inProgress && latest ? (
+            <s-link href={`/app/audit/${latest.id}`}>View scan progress</s-link>
+          ) : (
+            <Form method="post">
+              <input type="hidden" name="intent" value="scan" />
+              <s-button type="submit" variant="primary" {...(starting ? { loading: true } : {})}>
+                {starting ? "Starting scan…" : failed ? "Retry product scan" : completed ? "Scan products again" : "Scan my products"}
+              </s-button>
+            </Form>
+          )}
+          {failed && latest ? (
             <s-paragraph>
-              Scan product titles, descriptions and SEO copy for claims that may need substantiation, qualification or review before you advertise them.
+              The latest scan didn’t finish. <s-link href={`/app/audit/${latest.id}`}>See scan details</s-link> or retry above.
             </s-paragraph>
-            <s-paragraph>
-              AdShield AI is a risk-screening tool, not a law firm and not a substitute for legal advice.
-            </s-paragraph>
-          </s-stack>
+          ) : null}
         </s-stack>
       </s-section>
 
-      <s-section heading="Scan your store">
-        <Form method="post">
-          <input type="hidden" name="intent" value="scan" />
-          <s-button type="submit" {...(scanning ? { loading: true } : {})}>
-            {scanning ? "Scanning products…" : "Run compliance scan"}
-          </s-button>
-        </Form>
-      </s-section>
-
-      <s-section heading="Current protection status">
-        {latest ? (
+      {completed ? (
+        <s-section heading="Last completed scan">
           <s-stack direction="block" gap="base">
-            <s-stack direction="inline" gap="base">
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-heading>{latest.overallScore}/100</s-heading>
-                <s-paragraph>Compliance readiness score</s-paragraph>
-                <s-badge tone={toneFor(latest.overallScore)}>{latest.status}</s-badge>
-              </s-box>
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-heading>{latest.flaggedItems}</s-heading>
-                <s-paragraph>Products flagged</s-paragraph>
-              </s-box>
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-heading>{latest.critical + latest.high}</s-heading>
-                <s-paragraph>Critical + high risk</s-paragraph>
-              </s-box>
-            </s-stack>
-            <s-link href={`/app/audit/${latest.id}`}>Open latest audit</s-link>
+            {scoreEligible ? (
+              <s-stack direction="inline" gap="base">
+                <s-box padding="base" borderWidth="base" borderRadius="base">
+                  <s-heading>{completed.flaggedItems} of {completed.totalItems}</s-heading>
+                  <s-paragraph>Scanned products flagged for review</s-paragraph>
+                </s-box>
+                <s-box padding="base" borderWidth="base" borderRadius="base">
+                  <s-heading>{completed.critical + completed.high}</s-heading>
+                  <s-paragraph>High-priority or critical findings</s-paragraph>
+                </s-box>
+                <s-box padding="base" borderWidth="base" borderRadius="base">
+                  <s-badge tone={toneFor(completed.overallScore)}>{completed.overallScore}/100</s-badge>
+                  <s-paragraph>Copy screening score</s-paragraph>
+                </s-box>
+              </s-stack>
+            ) : (
+              <s-paragraph>No products were scanned, so there’s no score to show.</s-paragraph>
+            )}
+            <s-link href={`/app/audit/${completed.id}`}>Open completed report</s-link>
           </s-stack>
-        ) : (
-          <s-stack direction="block" gap="base">
-            <s-heading>No audit yet</s-heading>
-            <s-paragraph>Run the first scan to create your baseline risk report.</s-paragraph>
-          </s-stack>
-        )}
-      </s-section>
+        </s-section>
+      ) : null}
 
-      <s-section heading="What the MVP checks">
-        <s-unordered-list>
-          <s-list-item>Health, disease and treatment claims</s-list-item>
-          <s-list-item>Guarantees, absolute claims and superiority claims</s-list-item>
-          <s-list-item>Scarcity, urgency and free-offer disclosures</s-list-item>
-          <s-list-item>Environmental and country-of-origin claims</s-list-item>
-          <s-list-item>Earnings, testimonial and atypical-results claims</s-list-item>
-        </s-unordered-list>
-        <s-paragraph>{aiEnabled ? "AI enhancement is enabled." : "Rule-based scanning is active. Add AI_GATEWAY_API_KEY to enable AI review."}</s-paragraph>
+      <s-section heading="What the scan checks">
+        <s-paragraph>
+          Product titles, descriptions and SEO copy for claims about health, guarantees, scarcity, the environment,
+          earnings and testimonials. {aiEnabled ? "AI-assisted review is available." : "This scan uses rules-based checks."}
+        </s-paragraph>
+        <s-paragraph>
+          Findings are suggestions for review, not legal advice or a guarantee of ad approval.
+          This scan does not measure ad spend, fraud, or chargebacks.
+        </s-paragraph>
       </s-section>
-
+      <s-section heading="Help improve AdShield">
+        <s-paragraph>Tell us what worked, what was confusing, or what you wish the scan checked. Please don’t include customer data or credentials.</s-paragraph>
+        <s-link href={ADSHIELD_FEEDBACK_LINK}>Leave feedback by email</s-link>
+      </s-section>
     </s-page>
   );
 }

@@ -5,14 +5,16 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { resolveShopifyEnv } from "../env.server";
+import { canViewOwnerExperience } from "../lib/owner-access.server";
 import { logger } from "../lib/logger.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   try {
-    const { session } = await authenticate.admin(request);
+    const context = await authenticate.admin(request);
+    const { session } = context;
     logger.info("app.auth_ok", { shop: session.shop });
-    return { apiKey: resolveShopifyEnv().apiKey || "" };
+    return { apiKey: resolveShopifyEnv().apiKey || "", canViewExperience: canViewOwnerExperience(context) };
   } catch (error) {
     if (error instanceof Response) {
       // A 3xx is the library's normal way of driving the OAuth/token-exchange
@@ -40,7 +42,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, canViewExperience } = useLoaderData<typeof loader>();
   return (
     <AppProvider apiKey={apiKey}>
       <NavMenu>
@@ -49,6 +51,7 @@ export default function App() {
         </a>
         <a href="/app/history">Audit history</a>
         <a href="/app/settings">Settings</a>
+        {canViewExperience ? <a href="/app/owner-experience">Experience overview</a> : null}
         <a href="/support" target="_blank" rel="noopener noreferrer">Support</a>
       </NavMenu>
       <Outlet />
