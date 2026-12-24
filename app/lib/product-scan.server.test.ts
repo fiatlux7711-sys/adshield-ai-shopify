@@ -166,6 +166,43 @@ describe("processAuditRun", () => {
     expect(auditRuns[0].status).toBe("FAILED");
   });
 
+  it.each([
+    ["missing connection", { data: {} }],
+    ["null connection", { data: { products: null } }],
+    ["missing pagination", { data: { products: { nodes: [product("1", "A")] } } }],
+    ["missing continuation cursor", { data: { products: { nodes: [product("1", "A")], pageInfo: { hasNextPage: true, endCursor: null } } } }],
+    ["missing product copy", { data: { products: { nodes: [{ ...product("1", "A"), description: undefined }], pageInfo: { hasNextPage: false } } } }],
+  ])("fails closed on a malformed page: %s", async (_label, payload) => {
+    const { processAuditRun } = await import("./product-scan.server");
+    const admin = { graphql: vi.fn(async () => ({ json: async () => payload })) };
+    await expect(processAuditRun(admin as any, "shop-a.myshopify.com", await seedRun("shop-a.myshopify.com"))).rejects.toThrow();
+    expect(auditRuns[0].status).toBe("FAILED");
+    expect(auditItems).toHaveLength(0);
+    expect(aiAuditProducts).not.toHaveBeenCalled();
+  });
+
+  it("completes a genuinely empty catalog without inventing findings", async () => {
+    const { processAuditRun } = await import("./product-scan.server");
+    const admin = makeAdmin([{ nodes: [], hasNextPage: false }]);
+    const run = await processAuditRun(admin as any, "shop-a.myshopify.com", await seedRun("shop-a.myshopify.com"));
+    expect(run.status).toBe("COMPLETE");
+    expect(run.totalItems).toBe(0);
+    expect(auditItems).toHaveLength(0);
+  });
+
+  it("rejects a repeated continuation cursor rather than counting duplicate pages", async () => {
+    const { processAuditRun } = await import("./product-scan.server");
+    process.env.ADSHIELD_SCAN_LIMIT = "4";
+    const admin = makeAdmin([
+      { nodes: [product("1", "A")], hasNextPage: true, endCursor: "same" },
+      { nodes: [product("2", "B")], hasNextPage: true, endCursor: "same" },
+    ]);
+    await expect(processAuditRun(admin as any, "shop-a.myshopify.com", await seedRun("shop-a.myshopify.com"))).rejects.toThrow();
+    expect(admin.graphql).toHaveBeenCalledTimes(2);
+    expect(auditRuns[0].status).toBe("FAILED");
+    expect(auditItems).toHaveLength(0);
+  });
+
   it("tags every created run and item with the shop passed in (cross-shop isolation)", async () => {
     const { processAuditRun } = await import("./product-scan.server");
     const adminA = makeAdmin([{ nodes: [product("1", "A")], hasNextPage: false }]);

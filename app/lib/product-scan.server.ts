@@ -151,18 +151,41 @@ async function fetchPage(
   }
 }
 
+// A missing or malformed catalog is not evidence of an empty, clean store.
+// Fail before handing incomplete copy to the risk engine or AI reviewer.
+function validateProductPage(connection: unknown, first: number): ProductConnection {
+  const value = connection as Partial<ProductConnection> | null | undefined;
+  const valid = value && Array.isArray(value.nodes) && value.nodes.length <= first
+    && value.nodes.every((p) => p && typeof p.id === "string" && p.id.length > 0
+      && typeof p.title === "string" && typeof p.description === "string"
+      && typeof p.status === "string" && Array.isArray(p.tags)
+      && p.tags.every((tag) => typeof tag === "string")
+      && (p.seo == null || (typeof p.seo === "object" && !Array.isArray(p.seo)
+        && (p.seo.title == null || typeof p.seo.title === "string")
+        && (p.seo.description == null || typeof p.seo.description === "string"))))
+    && value.pageInfo && typeof value.pageInfo.hasNextPage === "boolean"
+    && (!value.pageInfo.hasNextPage || (value.nodes.length > 0
+      && typeof value.pageInfo.endCursor === "string" && value.pageInfo.endCursor.length > 0));
+  if (!valid) throw new Error("Shopify GraphQL returned an incomplete product page.");
+  return value as ProductConnection;
+}
+
 async function fetchProducts(admin: AdminClient, limit: number, shop: string): Promise<ProductNode[]> {
   const products: ProductNode[] = [];
+  const cursors = new Set<string>();
   let after: string | null = null;
 
   while (products.length < limit) {
     const first = Math.min(50, limit - products.length);
     const { connection, cost } = await fetchPage(admin, { first, after }, shop);
-    if (!connection) break;
+    const page = validateProductPage(connection, first);
 
-    products.push(...connection.nodes);
-    if (!connection.pageInfo.hasNextPage || !connection.pageInfo.endCursor) break;
-    after = connection.pageInfo.endCursor;
+    products.push(...page.nodes);
+    if (!page.pageInfo.hasNextPage) break;
+    const cursor = page.pageInfo.endCursor!;
+    if (cursors.has(cursor)) throw new Error("Shopify GraphQL returned a repeated product cursor.");
+    cursors.add(cursor);
+    after = cursor;
 
     // Only pace when there is another page to fetch.
     await pace(cost);
