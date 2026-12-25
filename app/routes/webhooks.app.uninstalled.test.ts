@@ -14,7 +14,7 @@ describe("webhooks/app/uninstalled", () => {
   });
 
   it("deletes sessions scoped to the uninstalling shop when a session exists", async () => {
-    authenticateWebhook.mockResolvedValue({ shop: "shop-a.myshopify.com", session: { id: "s1" } });
+    authenticateWebhook.mockResolvedValue({ topic: "APP_UNINSTALLED", shop: "shop-a.myshopify.com", session: { id: "s1" } });
     const { action } = await import("./webhooks.app.uninstalled");
     const response = await action({ request: new Request("https://app.example/webhooks/app/uninstalled", { method: "POST" }) } as any);
 
@@ -23,7 +23,7 @@ describe("webhooks/app/uninstalled", () => {
   });
 
   it("does not touch the database when there is no session on the payload", async () => {
-    authenticateWebhook.mockResolvedValue({ shop: "shop-a.myshopify.com", session: undefined });
+    authenticateWebhook.mockResolvedValue({ topic: "APP_UNINSTALLED", shop: "shop-a.myshopify.com", session: undefined });
     const { action } = await import("./webhooks.app.uninstalled");
     await action({ request: new Request("https://app.example/webhooks/app/uninstalled", { method: "POST" }) } as any);
 

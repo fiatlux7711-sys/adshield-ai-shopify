@@ -112,7 +112,7 @@ describe("cross-shop isolation (real SQLite, real Prisma queries)", () => {
     await seedShop(SHOP_A);
     await seedShop(SHOP_B);
 
-    authenticateWebhook.mockResolvedValue({ shop: SHOP_A });
+    authenticateWebhook.mockResolvedValue({ topic: "SHOP_REDACT", shop: SHOP_A });
     const { action } = await import("../routes/webhooks.shop.redact");
     const response = await action({
       request: new Request("https://app.example/webhooks/shop/redact", { method: "POST" }),
@@ -183,7 +183,7 @@ describe("cross-shop isolation (real SQLite, real Prisma queries)", () => {
 
   it("firing shop/redact twice in a row is idempotent — no error, no effect on the second call", async () => {
     await seedShop(SHOP_A);
-    authenticateWebhook.mockResolvedValue({ shop: SHOP_A });
+    authenticateWebhook.mockResolvedValue({ topic: "SHOP_REDACT", shop: SHOP_A });
     const { action } = await import("../routes/webhooks.shop.redact");
 
     const first = await action({
@@ -200,11 +200,11 @@ describe("cross-shop isolation (real SQLite, real Prisma queries)", () => {
 
   it("app/uninstalled after shop/redact does not throw even though nothing is left to delete", async () => {
     await seedShop(SHOP_A);
-    authenticateWebhook.mockResolvedValue({ shop: SHOP_A });
+    authenticateWebhook.mockResolvedValue({ topic: "SHOP_REDACT", shop: SHOP_A });
     const { action: redact } = await import("../routes/webhooks.shop.redact");
     await redact({ request: new Request("https://app.example/webhooks/shop/redact", { method: "POST" }) } as any);
 
-    authenticateWebhook.mockResolvedValue({ shop: SHOP_A, session: { id: "session-shop-a.myshopify.com" } });
+    authenticateWebhook.mockResolvedValue({ topic: "APP_UNINSTALLED", shop: SHOP_A, session: { id: "session-shop-a.myshopify.com" } });
     const { action: uninstalled } = await import("../routes/webhooks.app.uninstalled");
     const response = await uninstalled({
       request: new Request("https://app.example/webhooks/app/uninstalled", { method: "POST" }),
