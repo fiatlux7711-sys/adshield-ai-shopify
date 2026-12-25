@@ -8,13 +8,13 @@ vi.mock("../shopify.server", () => ({
 describe.each([
   ["customers/data_request", "./webhooks.customers.data_request"],
   ["customers/redact", "./webhooks.customers.redact"],
-])("webhooks/%s", (_topic, modulePath) => {
+])("webhooks/%s", (topic, modulePath) => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("authenticates the webhook and acknowledges with 200", async () => {
-    authenticateWebhook.mockResolvedValue({ shop: "shop-a.myshopify.com" });
+    authenticateWebhook.mockResolvedValue({ topic: topic.toUpperCase().replace("/", "_"), shop: "shop-a.myshopify.com" });
     const { action } = await import(modulePath);
     const response = await action({ request: new Request("https://app.example/webhooks/x", { method: "POST" }) } as any);
 

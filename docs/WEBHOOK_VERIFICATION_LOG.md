@@ -85,3 +85,40 @@ What the live run adds beyond this: proof that Shopify's infrastructure
 actually delivers the event with a signature this app's `SHOPIFY_API_SECRET`
 verifies, and that the CLI's tunnel/routing doesn't swallow it — neither of
 which is knowable from source alone.
+
+## Local SDK + database verification (Dec 25, 2026)
+
+This is **synthetic local** evidence only, distinct from the genuine
+Shopify-delivered events still required above. It uses the locked Shopify
+SDK (shopify-api 14.0.1), actual route actions, generated Prisma client
+and the shipped migrations applied to a disposable SQLite database.
+The fixture signs artificial request bodies with a test-only secret,
+uses two synthetic shop identifiers, denies fetch, and removes its
+throwaway database. No merchant data, real credentials, or provider calls.
+
+Reproduction on the previous `b25708509d93ee65bee5fef9ef4cfd0a69130c16`
+draft: five valid/invalid signature/lifecycle scenarios passed, while five
+separate valid-signature but incorrectly routed topic cases returned 200
+instead of rejecting the wrong topic. In particular a mismatched topic
+could reach a route's state-changing operation. All five handlers now
+require their own expected SDK-normalized topic after authentication,
+before app database mutation or acknowledgment. Existing uninstall,
+scope update, customer compliance and shop redaction semantics are
+otherwise unchanged. This guards accidental topic/route mismatch; it
+does not claim the HMAC binds arbitrary request headers, prevents every
+replay or proves actual provider delivery.
+
+```
+npm ci
+npx prisma generate --schema prisma/schema.prisma
+npm test -- app/lib/webhook-sdk.integration.test.ts
+```
+
+Verified local cases: genuine SDK validates correct fixture signature;
+invalid signature gives 401 for all five routes; wrong topic gives 400
+on each of five routes; duplicate uninstall/redaction returns 200 without
+cross-shop effects; scope update touches only the authenticating offline
+session; customer compliance acknowledgments leave data unchanged. Tests
+verify actual database state and cascade behavior, not mocked arguments.
+No actual Shopify installation, delivery subscription, uninstall/reinstall,
+customer request, production database or read-only ads provider tested.

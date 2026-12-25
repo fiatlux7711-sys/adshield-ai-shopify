@@ -15,6 +15,7 @@ describe("webhooks/app/scopes_update", () => {
 
   it("updates only the session tied to this webhook delivery with the new scopes", async () => {
     authenticateWebhook.mockResolvedValue({
+      topic: "APP_SCOPES_UPDATE",
       payload: { current: ["read_products", "read_orders"] },
       session: { id: "session-123" },
     });

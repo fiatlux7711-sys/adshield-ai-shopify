@@ -19,7 +19,7 @@ describe("webhooks/shop/redact", () => {
   });
 
   it("deletes only the requesting shop's audit runs, installation, and sessions", async () => {
-    authenticateWebhook.mockResolvedValue({ shop: "victim-shop.myshopify.com" });
+    authenticateWebhook.mockResolvedValue({ topic: "SHOP_REDACT", shop: "victim-shop.myshopify.com" });
     dbMock.$transaction.mockImplementation(async (ops: unknown[]) => ops);
 
     const { action } = await import("./webhooks.shop.redact");
